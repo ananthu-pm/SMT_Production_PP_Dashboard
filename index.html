@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, initial-scale=1.0">
+  <title>SMT Production Dashboard — L&T ESDM</title>
+  <meta name="description" content="Real-time SMT production monitoring dashboard for L&T ESDM manufacturing">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ===== HEADER BAR ===== -->
+  <header class="header" id="dashboard-header">
+    <div class="header-left">
+      <img src="logo.png" alt="L&T EPS Logo" class="header-logo" id="header-logo">
+    </div>
+    <div class="header-center">
+      <h1 class="header-title" id="header-title">SMT Production Dashboard</h1>
+    </div>
+    <div class="header-right">
+      <div class="header-actions">
+        <button class="icon-btn" id="theme-toggle" title="Toggle Theme">🌙</button>
+        <button class="icon-btn" id="fs-toggle" title="Toggle Fullscreen">⛶</button>
+      </div>
+      <div class="header-info-stack">
+        <div class="header-line-name" id="line-name">🏭 SMT Line-1</div>
+        <div class="header-shift" id="shift-info">⏱ Shift 1 [08:30 – 17:30]</div>
+        <div class="header-datetime">
+          <span class="header-date" id="live-date">--</span>
+          <span class="header-time" id="live-time">--:--:--</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== TOP SECTION (30%) ===== -->
+  <section class="top-section" id="top-section">
+
+    <!-- UPH Chart Area -->
+    <div class="chart-card" id="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">📊 UPH vs Time (Hourly Production)</div>
+        <div class="chart-legend">
+          <span class="legend-dot green"></span> On Target
+          <span class="legend-dot orange"></span> Slightly Below
+          <span class="legend-dot red"></span> Far Below
+          <span class="legend-line"></span> Target UPH
+        </div>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="uph-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- Work Order Summary Cards -->
+    <div class="summary-panel" id="summary-panel">
+      <div class="summary-title">📋 Today's Work Order</div>
+
+      <div class="summary-card target" id="card-target">
+        <div class="summary-card-label">TARGET</div>
+        <div class="summary-card-value" id="val-target">--</div>
+        <div class="summary-card-unit">units</div>
+      </div>
+
+      <div class="summary-card produced" id="card-produced">
+        <div class="summary-card-label">PRODUCED</div>
+        <div class="summary-card-value" id="val-produced">--</div>
+        <div class="summary-card-unit">units</div>
+      </div>
+
+      <div class="summary-card remaining" id="card-remaining">
+        <div class="summary-card-label">REMAINING</div>
+        <div class="summary-card-value" id="val-remaining">--</div>
+        <div class="summary-card-unit">units</div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-wrap" id="progress-wrap">
+        <div class="progress-label">
+          <span>Completion</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Additional Stats -->
+      <div class="summary-stats-row">
+        <div class="mini-stat">
+          <span class="mini-stat-label">Target UPH</span>
+          <span class="mini-stat-value" id="val-target-uph">--</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Avg UPH</span>
+          <span class="mini-stat-value" id="val-avg-uph">--</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Efficiency</span>
+          <span class="mini-stat-value" id="val-efficiency">--%</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== BOTTOM SECTION (70%) ===== -->
+  <section class="bottom-section" id="bottom-section">
+    <div class="table-card">
+      <div class="table-header-bar">
+        <div class="table-title">🔩 Feeder / Component Status</div>
+        <div class="table-refresh-indicator">
+          <span class="pulse-dot"></span>
+          <span id="last-update">Auto-refreshing...</span>
+        </div>
+      </div>
+      <div class="table-scroll-area" id="table-scroll-area">
+        <table class="data-table" id="feeder-table">
+          <thead>
+            <tr>
+              <th class="col-sl">#</th>
+              <th class="col-feeder">Feeder</th>
+              <th class="col-component">Component</th>
+              <th class="col-num">Loaded</th>
+              <th class="col-num">Utilized</th>
+              <th class="col-num">Remaining</th>
+              <th class="col-remarks">Remarks</th>
+            </tr>
+          </thead>
+          <tbody id="feeder-tbody">
+            <!-- Rows injected by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== REFRESH PROGRESS BAR ===== -->
+  <div class="refresh-bar" id="refresh-bar">
+    <div class="refresh-bar-fill" id="refresh-fill"></div>
+  </div>
+
+  <!-- ===== FULLSCREEN PROMPT ===== -->
+  <div id="fs-prompt" class="fs-prompt">
+    <div class="fs-prompt-card">
+      <h2>🏭 SMT Dashboard</h2>
+      <p>Click anywhere to enter fullscreen mode for best visibility.</p>
+      <div class="fs-buttons">
+        <button id="btn-enter-fs" class="btn-primary">Enter Fullscreen</button>
+        <button id="btn-dismiss-fs" class="btn-secondary">Skip</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>
